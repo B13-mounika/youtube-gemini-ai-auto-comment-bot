@@ -1,0 +1,555 @@
+{
+  "name": "YouTube Gemini AI Auto Comment Reply",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes"
+            }
+          ]
+        }
+      },
+      "id": "dafcc834-5a8d-4985-846e-60f64c0620f6",
+      "name": "Schedule Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -480,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "name": "channelHandle",
+              "value": "@sowjanyaDasarii",
+              "type": "string",
+              "id": "f767f6c6-930a-4cc7-9173-90a6c5f79d2e"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "153f66fb-c958-49f0-ab9c-039ca7bb3728",
+      "name": "Configuration",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -256,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/channels",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "contentDetails"
+            },
+            {
+              "name": "forHandle",
+              "value": "={{ $json.channelHandle }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "40e05cdd-7cf6-4bb0-af7c-4fab08e2c75c",
+      "name": "Get Channel Uploads",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -32,
+        16
+      ],
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "Onz82cYoZU0wVrSx",
+          "name": "YouTube account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/playlistItems",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "playlistId",
+              "value": "={{ $(\"Get Channel Uploads\").item.json.items[0].contentDetails.relatedPlaylists.uploads }}"
+            },
+            {
+              "name": "maxResults",
+              "value": "30"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a1ae25df-f322-4711-96a8-5ea91d69d1d3",
+      "name": "Get Channel Videos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        192,
+        16
+      ],
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "Onz82cYoZU0wVrSx",
+          "name": "YouTube account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "items",
+        "options": {}
+      },
+      "id": "f0d55f1d-d714-4cf0-9032-bc75766ede5d",
+      "name": "Split Videos",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        400,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/commentThreads",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            },
+            {
+              "name": "videoId",
+              "value": "={{ $json.snippet.resourceId.videoId }}"
+            },
+            {
+              "name": "maxResults",
+              "value": "100"
+            },
+            {
+              "name": "order",
+              "value": "time"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "d92b608c-d819-4078-b9f6-fbda60c758a3",
+      "name": "Get Video Comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        624,
+        16
+      ],
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "Onz82cYoZU0wVrSx",
+          "name": "YouTube account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "items",
+        "options": {}
+      },
+      "id": "c91316c6-d442-4a4f-ab2c-3d5b3cd41f95",
+      "name": "Split Comments",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        848,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "e9133356-a3e5-4d71-8c56-3c048e7b670f",
+              "leftValue": "={{ $json.snippet.totalReplyCount }}",
+              "rightValue": 0,
+              "operator": {
+                "type": "number",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "eb28f0b8-9c98-472c-93d6-f59c96bb5571",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1520,
+        16
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googlePalmApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { contents: [{ parts: [{ text: 'You are a friendly YouTube community manager. Write one short, natural, polite and relevant reply to this comment. Do not use generic or repetitive replies. Comment: ' + $json.snippet.topLevelComment.snippet.textDisplay }] }] } }}",
+        "options": {}
+      },
+      "id": "afac20c0-9129-4d5b-82ab-557b8dfbf1c9",
+      "name": "Gemini AI Reply Generator",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1744,
+        16
+      ],
+      "credentials": {
+        "googlePalmApi": {
+          "id": "Vye8m9E1UqL6Cusi",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://www.googleapis.com/youtube/v3/comments",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "part",
+              "value": "snippet"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { snippet: { parentId: $(\"Split Comments\").item.json.snippet.topLevelComment.id, textOriginal: $json.candidates[0].content.parts.map(p => p.text || \"\").join(\"\").trim() } } }}",
+        "options": {}
+      },
+      "id": "3448f4f3-e0ac-4987-b27e-cdd2a0b4826c",
+      "name": "HTTP Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1968,
+        16
+      ],
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "Onz82cYoZU0wVrSx",
+          "name": "YouTube account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "19R4Nx9HrrDL6cIn2fUEpeNE4G4wa-mGRfJrllYayxNM",
+          "mode": "list",
+          "cachedResultName": "youtube auto machine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19R4Nx9HrrDL6cIn2fUEpeNE4G4wa-mGRfJrllYayxNM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19R4Nx9HrrDL6cIn2fUEpeNE4G4wa-mGRfJrllYayxNM/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "comment id": "={{ $json.snippet.parentId }}",
+            "name": "={{ $(\"Split Comments\").item.json.snippet.topLevelComment.snippet.authorDisplayName }}",
+            "row": "={{ $json.snippet.textOriginal }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "comment id",
+              "displayName": "comment id",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row",
+              "displayName": "row",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "id": "5af6b7c3-88ff-4c92-be78-5c65b9496214",
+      "name": "Append row in sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2192,
+        16
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TAQAG9sCdmHKA5m4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "19R4Nx9HrrDL6cIn2fUEpeNE4G4wa-mGRfJrllYayxNM",
+          "mode": "list",
+          "cachedResultName": "youtube auto machine",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19R4Nx9HrrDL6cIn2fUEpeNE4G4wa-mGRfJrllYayxNM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/19R4Nx9HrrDL6cIn2fUEpeNE4G4wa-mGRfJrllYayxNM/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1072,
+        16
+      ],
+      "id": "98578d80-bf45-4759-be6e-43fe4a885653",
+      "name": "Get row(s) in sheet",
+      "executeOnce": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "TAQAG9sCdmHKA5m4",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const sheetIds = new Set();\n\nfor (const item of $input.all()) {\n  for (const value of Object.values(item.json)) {\n    sheetIds.add(String(value).trim());\n  }\n}\n\nconst comments = $('Split Comments').all();\n\nreturn comments\n  .filter(item => {\n    const j = item.json;\n    const id = String(\n      j.id ||\n      j.commentId ||\n      j.snippet?.topLevelComment?.id ||\n      ''\n    ).trim();\n\n    const replies = Number(\n      j.totalReplyCount ??\n      j.snippet?.totalReplyCount ??\n      0\n    );\n\n    return id && !sheetIds.has(id) && replies === 0;\n  })\n  .map(item => {\n    const j = item.json;\n    const id = String(\n      j.id ||\n      j.commentId ||\n      j.snippet?.topLevelComment?.id ||\n      ''\n    ).trim();\n\n    return {\n      json: {\n        ...j,\n        commentId: id\n      }\n    };\n  });"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1296,
+        16
+      ],
+      "id": "19d37e63-5839-4d11-95e1-496113354772",
+      "name": "Code in JavaScript"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "Configuration",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuration": {
+      "main": [
+        [
+          {
+            "node": "Get Channel Uploads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Channel Uploads": {
+      "main": [
+        [
+          {
+            "node": "Get Channel Videos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Channel Videos": {
+      "main": [
+        [
+          {
+            "node": "Split Videos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Videos": {
+      "main": [
+        [
+          {
+            "node": "Get Video Comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Video Comments": {
+      "main": [
+        [
+          {
+            "node": "Split Comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Comments": {
+      "main": [
+        [
+          {
+            "node": "Get row(s) in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Gemini AI Reply Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini AI Reply Generator": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get row(s) in sheet": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "89acb269-fb0d-4527-8864-a19bf7ea5393",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "4111cadbe86ff54c34508289414c9d91cd57fc6ec6ddc9bb10eda6cf3211044b"
+  },
+  "nodeGroups": [],
+  "id": "TyrVz74RAW8Vko3x",
+  "tags": []
+}
